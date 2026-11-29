@@ -2,129 +2,234 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111915">
 <title>Scanner LiDAR</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: outil de terrain, sobre, lisible au soleil
+/* VOICE: outil de terrain, sobre, lisible au soleil, tout au pouce
    IDEA: une loupe de géomètre posée sur la photo aérienne
-   PICTURE: la carte elle-même, plein écran
-   COLOUR and TYPE: panneau ardoise #121a16, accent ocre #e3b341, Archivo
-   LAYOUT: carte plein écran, recherche en haut, panneau repliable en bas */
-:root{--bg:#121a16;--ink:#eef2ee;--mute:#9fb0a6;--acc:#e3b341;--line:#2a3830}
-*{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:#000;font:15px/1.4 Archivo,system-ui,sans-serif;color:var(--ink)}
-#map{position:fixed;inset:0}
+   PICTURE: la carte plein écran, un rideau glissant relief / photo
+   COLOUR and TYPE: ardoise #111915, accent ocre #e3b341, Archivo
+   LAYOUT: recherche en haut, boutons ronds à droite, barre de rendu en bas, réglages en tiroir */
+:root{--bg:#111915;--bg2:#1b2620;--ink:#eef2ee;--mute:#9fb0a6;--acc:#e3b341;--line:#2c3a32;--barH:150px;--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font:15px/1.4 Archivo,system-ui,sans-serif;color:var(--ink)}
+#map{position:fixed;inset:0;background:#222}
+.leaflet-control-attribution{display:none}
 .leaflet-pane.leaflet-relief-pane{z-index:450}
-#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;z-index:1000;display:flex;gap:6px;max-width:520px}
-#q{flex:1;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;font:16px Archivo,sans-serif}
-#top button,#panel button{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 14px Archivo,sans-serif;padding:0 12px;cursor:pointer}
-#res{position:fixed;top:calc(max(10px,env(safe-area-inset-top)) + 50px);left:10px;right:10px;max-width:520px;z-index:1000;background:var(--bg);border-radius:10px;overflow:hidden;display:none}
-#res div{padding:12px;border-bottom:1px solid var(--line);cursor:pointer}
-#panel{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--bg);border-top:1px solid var(--line);padding:10px 14px calc(12px + env(safe-area-inset-bottom));max-height:62vh;overflow-y:auto}
-@media(min-width:760px){#panel{left:auto;right:12px;bottom:12px;width:340px;border:1px solid var(--line);border-radius:14px;max-height:calc(100vh - 90px)}}
-.row{display:flex;gap:8px;align-items:center}
-#toggle{flex:1;background:var(--acc)!important;color:#1b1503!important;border:0!important}
-#status{font-size:13px;color:var(--mute);margin:8px 0 2px;min-height:18px}
-.seg{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0 10px}
-.seg button{height:36px!important;padding:0 10px!important;font-weight:400!important;font-size:13px!important}
-.seg button.on{background:var(--ink)!important;color:var(--bg)!important}
-h3{font-size:12px;color:var(--mute);margin:10px 0 2px;font-weight:600}
-label{display:block;font-size:13px;margin:6px 0 0}
-label span{float:right;color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc);height:28px}
-#more{display:block}#panel.min #more{display:none}
-.hint{font-size:12px;color:var(--mute);margin-top:10px}
-.hint a{color:var(--acc)}
+button{font:600 15px Archivo,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+/* haut */
+#top{position:fixed;top:calc(var(--st) + 10px);left:10px;right:10px;z-index:1001;display:flex;gap:8px}
+#q{flex:1;height:48px;border-radius:24px;border:1px solid var(--line);background:rgba(17,25,21,.94);color:var(--ink);padding:0 18px;font:16px Archivo,sans-serif}
+#go{width:48px;height:48px;border-radius:24px;display:grid;place-items:center;padding:0}
+#res{position:fixed;top:calc(var(--st) + 64px);left:10px;right:10px;z-index:1002;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden;display:none}
+#res button{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:14px 16px;font-weight:400;min-height:48px}
+#chip{position:fixed;top:calc(var(--st) + 66px);left:50%;transform:translateX(-50%);z-index:1000;background:rgba(17,25,21,.9);border-radius:16px;padding:6px 12px;font-size:13px;color:var(--mute);max-width:calc(100% - 20px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chip b{color:var(--ink);font-weight:600}
+/* boutons ronds */
+#fabs{position:fixed;right:12px;bottom:calc(var(--barH) + 14px);z-index:1001;display:flex;flex-direction:column;gap:12px}
+.fab{width:56px;height:56px;border-radius:28px;display:grid;place-items:center;padding:0;background:rgba(17,25,21,.94);box-shadow:0 2px 10px rgba(0,0,0,.4)}
+.fab.on{background:var(--acc);color:#1b1503;border-color:var(--acc)}
+#peek{width:64px;height:64px;border-radius:32px}
+#peek.held{background:var(--ink);color:var(--bg)}
+/* rideau de comparaison */
+#split{position:fixed;top:0;bottom:var(--barH);width:56px;margin-left:-28px;z-index:999;display:none;touch-action:none;cursor:ew-resize}
+#split::before{content:"";position:absolute;left:27px;top:0;bottom:0;width:2px;background:var(--acc);box-shadow:0 0 6px rgba(0,0,0,.6)}
+#grip{position:absolute;left:4px;top:50%;width:48px;height:48px;margin-top:-24px;border-radius:24px;background:var(--acc);color:#1b1503;display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.tag{position:absolute;top:calc(var(--st) + 112px);font-size:12px;font-weight:700;background:rgba(17,25,21,.85);padding:4px 8px;border-radius:8px;white-space:nowrap}
+#tL{right:36px}#tR{left:36px}
+/* barre du bas */
+#bar{position:fixed;left:0;right:0;bottom:0;z-index:1001;background:rgba(17,25,21,.96);border-top:1px solid var(--line);padding:10px 12px calc(8px + var(--sb));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.r1{display:flex;align-items:center;gap:10px}
+.r1 span{font-size:13px;color:var(--mute);width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.lbl{font-size:13px;color:var(--mute);width:52px}
+.r2{display:flex;gap:8px;margin-top:8px}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;scroll-snap-type:x proximity}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;height:44px;padding:0 14px;font-weight:400;font-size:14px;scroll-snap-align:start;background:var(--bg2)}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+.chips.off{opacity:.35;pointer-events:none}
+#gear{width:48px;height:44px;display:grid;place-items:center;padding:0;flex:none}
+#attr{font-size:11px;color:var(--mute);margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#attr a{color:var(--mute)}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;width:100%;height:40px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;border-radius:14px;background:var(--acc);margin-top:-10px;border:3px solid var(--bg)}
+input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:12px;background:var(--acc);border:3px solid var(--bg)}
+/* tiroir */
+#back{position:fixed;inset:0;z-index:1003;background:rgba(0,0,0,.45);display:none}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:1004;background:var(--bg);border-radius:20px 20px 0 0;border-top:1px solid var(--line);max-height:78vh;overflow-y:auto;padding:8px 16px calc(16px + var(--sb));transform:translateY(105%);transition:transform .22s ease}
+#sheet.open{transform:none}
+@media(prefers-reduced-motion:reduce){#sheet{transition:none}}
+.handle{width:40px;height:5px;border-radius:3px;background:var(--line);margin:4px auto 10px}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.sh h2{font-size:18px;margin:0}
+#close{height:44px;padding:0 16px}
+h3{font-size:13px;color:var(--mute);margin:16px 0 6px;font-weight:600}
+.wrap{flex-wrap:wrap;overflow:visible}
+.wrap button{flex:1 1 auto}
+.sl{display:block;margin-top:6px}
+.sl div{display:flex;justify-content:space-between;font-size:14px}
+.sl div span{color:var(--acc);font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+#reset{margin-top:14px;height:44px;width:100%}
+@media(min-width:760px){#bar{left:auto;right:12px;bottom:12px;width:400px;border:1px solid var(--line);border-radius:16px}
+  #sheet{left:auto;right:12px;width:400px;bottom:12px;border-radius:16px;border:1px solid var(--line)}
+  #top{right:auto;width:440px}#res{right:auto;width:440px}}
 </style>
 </head>
 <body>
 <div id="map"></div>
-<div id="top"><input id="q" placeholder="Adresse, commune, lieu-dit…" enterkeyhint="search"><button id="go">OK</button><button id="loc" title="Ma position">◎</button></div>
+
+<div id="top">
+  <input id="q" type="search" placeholder="Adresse, commune, lieu-dit…" enterkeyhint="search" autocomplete="off">
+  <button id="go" aria-label="Rechercher"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>
+</div>
 <div id="res"></div>
-<div id="panel">
-  <div class="row"><button id="toggle">Relief : affiché</button><button id="fold">Réglages ▾</button></div>
-  <div id="status">Zoome au niveau 13 ou plus pour scanner.</div>
-  <div id="more">
-    <h3>Fond</h3>
-    <div class="seg" data-k="base"><button data-v="photo" class="on">Photo aérienne</button><button data-v="plan">Plan IGN</button><button data-v="none">Aucun</button></div>
-    <h3>Données d'altitude</h3>
-    <div class="seg" data-k="src"><button data-v="mnt" class="on">LiDAR HD sol nu</button><button data-v="mns">LiDAR HD surface</button><button data-v="rge">RGE ALTI 1 m</button></div>
-    <h3>Rendu</h3>
-    <div class="seg" data-k="mode"><button data-v="hill" class="on">Ombrage</button><button data-v="multi">Multi-directions</button><button data-v="lrm">Relief local</button><button data-v="slope">Pente</button></div>
+<div id="chip">Chargement…</div>
+
+<div id="split"><span class="tag" id="tL">Relief</span><span class="tag" id="tR">Photo</span>
+  <div id="grip"><svg class="i" viewBox="0 0 24 24"><path d="m9 6-6 6 6 6M15 6l6 6-6 6"/></svg></div></div>
+
+<div id="fabs">
+  <button class="fab" id="loc" aria-label="Ma position"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+  <button class="fab" id="cmp" aria-label="Comparer avec un rideau"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 2v20"/></svg></button>
+  <button class="fab" id="peek" aria-label="Maintenir pour voir la photo seule"><svg class="i" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+</div>
+
+<div id="bar">
+  <div class="r1"><span class="lbl">Relief</span><input type="range" id="op" min="0" max="100" aria-label="Opacité du relief"><span id="v-op"></span></div>
+  <div class="r2"><div class="chips" id="modes"></div>
+    <button id="gear" aria-label="Réglages"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button></div>
+  <div id="attr"></div>
+</div>
+
+<div id="back"></div>
+<div id="sheet" role="dialog" aria-label="Réglages">
+  <div class="handle"></div>
+  <div class="sh"><h2>Réglages</h2><button id="close">Fermer</button></div>
+  <h3>Source du relief</h3><div class="chips wrap" id="srcs"></div>
+  <h3>Fond de carte</h3><div class="chips wrap" id="bases"></div>
+  <div id="calc">
     <div id="g-hill">
-      <label>Direction du soleil <span id="v-az"></span><input type="range" id="az" min="0" max="360" value="315"></label>
-      <label>Hauteur du soleil <span id="v-alt"></span><input type="range" id="alt" min="5" max="80" value="35"></label>
+      <label class="sl"><div>Direction du soleil <span id="v-az"></span></div><input type="range" id="az" min="0" max="360" step="5"></label>
+      <label class="sl"><div>Hauteur du soleil <span id="v-alt"></span></div><input type="range" id="alt" min="5" max="80"></label>
     </div>
     <div id="g-lrm">
-      <label>Sensibilité <span id="v-k"></span><input type="range" id="k" min="5" max="200" value="40"></label>
-      <label>Taille des structures <span id="v-rad"></span><input type="range" id="rad" min="3" max="16" value="10"></label>
+      <label class="sl"><div>Sensibilité <span id="v-k"></span></div><input type="range" id="k" min="5" max="200"></label>
+      <label class="sl"><div>Taille des structures <span id="v-rad"></span></div><input type="range" id="rad" min="3" max="16"></label>
     </div>
-    <label>Exagération du relief <span id="v-ex"></span><input type="range" id="ex" min="1" max="15" value="3"></label>
-    <label>Opacité du relief <span id="v-op"></span><input type="range" id="op" min="0" max="100" value="70"></label>
-    <h3>Fusion avec la photo</h3>
-    <div class="seg" data-k="blend"><button data-v="multiply" class="on">Multiplier</button><button data-v="normal">Normal</button><button data-v="hard-light">Contraste</button></div>
-    <p class="hint">Données IGN Géoplateforme (LiDAR HD, RGE ALTI, BD ORTHO), licence ouverte Etalab. Le « relief local » soustrait le relief général pour faire ressortir talus, fossés, cratères et anciens chemins.</p>
+    <label class="sl"><div>Exagération du relief <span id="v-ex"></span></div><input type="range" id="ex" min="1" max="15"></label>
   </div>
+  <h3>Fusion avec la photo</h3><div class="chips wrap" id="blends"></div>
+  <p class="note">« Auto » choisit la meilleure source selon l'endroit : LiDAR HD de l'IGN en France, ombrages officiels en Suisse, Autriche et Pays-Bas, terrain mondial ailleurs (bien moins précis, environ 30 m). Les modes de rendu ne marchent qu'avec les sources « calculées » ; les ombrages officiels sont des images toutes faites.</p>
+  <button id="reset">Réinitialiser les réglages</button>
 </div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={base:'photo',src:'mnt',mode:'hill',az:315,alt:35,k:40,rad:10,ex:3,op:70,blend:'multiply',on:true};
-const LAYERS={mnt:'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93',mns:'IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93',rge:'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'};
+const DEF={src:'auto',base:'photo',mode:'hill',az:315,alt:35,k:40,rad:10,ex:3,op:70,blend:'multiply',cmp:false,div:.5};
+const S=Object.assign({},DEF);
+try{Object.assign(S,JSON.parse(localStorage.getItem('lidar-s')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('lidar-s',JSON.stringify(S))}catch(e){}};
 const HALO=16,N=256+2*HALO,ORIG=20037508.342789244,R=6378137;
 
+/* ---------- sources ---------- */
+const IGN={mnt:'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93',mns:'IGNF_LIDAR-HD_MNS_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93',rge:'ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES'};
+const USED={mnt:'IGN LiDAR HD sol nu',mns:'IGN LiDAR HD surface',rge:'IGN RGE ALTI 1 m',world:'terrain mondial ≈30 m'};
+const SRC={
+  auto:{label:'Auto'},
+  fr:{label:'France sol nu',kind:'calc',chain:['mnt','rge','world'],attr:'© IGN Géoplateforme, licence ouverte'},
+  frs:{label:'France surface',kind:'calc',chain:['mns','rge','world'],attr:'© IGN Géoplateforme, licence ouverte'},
+  ch:{label:'Suisse',kind:'tile',url:'https://wmts.geo.admin.ch/1.0.0/ch.swisstopo.swissalti3d-reliefschattierung/default/current/3857/{z}/{x}/{y}.png',max:18,attr:'© swisstopo'},
+  at:{label:'Autriche',kind:'tile',url:'https://mapsneu.wien.gv.at/basemap/bmapgelaende/grau/google3857/{z}/{y}/{x}.jpeg',max:18,attr:'Datenquelle: basemap.at'},
+  nl:{label:'Pays-Bas',kind:'ahn',max:19,attr:'AHN4 © Rijkswaterstaat, CC0'},
+  world:{label:'Monde (calculé)',kind:'calc',chain:['world'],attr:'Terrain Tiles (Mapzen / AWS Open Data)'},
+  esri:{label:'Monde Esri',kind:'tile',url:'https://server.arcgisonline.com/ArcGIS/rest/services/Elevation/World_Hillshade/MapServer/tile/{z}/{y}/{x}',max:16,attr:'Esri World Hillshade'}
+};
+const POLY={
+  ch:[[5.96,46.13],[6.8,46.43],[7.0,45.92],[7.9,45.92],[8.4,46.3],[9.0,45.83],[9.5,46.3],[10.47,46.55],[10.4,47.0],[9.6,47.5],[8.6,47.8],[7.6,47.6],[6.9,47.4],[5.96,46.7]],
+  at:[[9.53,47.27],[9.6,47.05],[10.45,46.85],[12.2,46.95],[12.4,46.7],[13.7,46.52],[14.9,46.6],[16.1,46.85],[16.5,47.5],[17.15,48.0],[16.95,48.6],[16.0,48.75],[15.0,49.0],[14.0,48.6],[13.4,48.55],[12.9,47.95],[13.0,47.47],[12.2,47.6],[10.5,47.55],[9.7,47.55]],
+  nl:[[3.36,51.37],[4.2,51.37],[5.0,51.48],[5.85,51.2],[5.7,50.75],[6.1,50.75],[6.0,51.85],[7.05,52.2],[7.2,53.2],[6.9,53.6],[4.7,53.2],[3.36,51.7]],
+  fr:[[-4.9,48.6],[-1.9,49.75],[1.5,50.95],[2.6,51.1],[4.2,49.95],[5.8,49.5],[8.2,48.97],[7.6,47.6],[6.0,46.4],[7.0,45.3],[7.7,44.1],[7.4,43.7],[9.6,43.0],[9.6,41.3],[8.5,41.3],[6.5,43.0],[3.1,42.4],[-1.8,43.3],[-1.3,44.5],[-2.6,47.2],[-4.9,47.8]]
+};
+const inPoly=(x,y,p)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[xi,yi]=p[i],[xj,yj]=p[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
+const where=ll=>{for(const k of ['ch','at','nl','fr'])if(inPoly(ll.lng,ll.lat,POLY[k]))return k;return 'world'};
+
+/* ---------- carte ---------- */
 let view={c:[49.2165,5.4385],z:16};
 try{const v=JSON.parse(localStorage.getItem('lidar-view'));if(v&&v.c)view=v}catch(e){}
-const map=L.map('map',{zoomControl:false,maxZoom:19}).setView(view.c,view.z);
-map.on('moveend',()=>{try{localStorage.setItem('lidar-view',JSON.stringify({c:[map.getCenter().lat,map.getCenter().lng],z:map.getZoom()}))}catch(e){}});
-const wmts=(layer,fmt,max)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${fmt}`,{maxNativeZoom:max,maxZoom:19,attribution:'© IGN Géoplateforme'});
-const bases={photo:wmts('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',19),plan:wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png',18),none:null};
-bases.photo.addTo(map);
-const pane=map.createPane('relief');pane.style.mixBlendMode=S.blend;pane.style.opacity=S.op/100;
+const map=L.map('map',{zoomControl:false,maxZoom:19,attributionControl:false}).setView(view.c,view.z);
+const wmts=(layer,fmt,max)=>L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${layer}&STYLE=normal&TILEMATRIXSET=PM&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&FORMAT=${fmt}`,{maxNativeZoom:max,maxZoom:19});
+const B={ignPhoto:wmts('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg',19),ignPlan:wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png',18),
+  esri:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:19,maxZoom:19}),
+  osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxNativeZoom:19,maxZoom:19})};
+const pane=map.createPane('relief');
 
-/* ---------- données d'altitude ---------- */
+/* ---------- altitude : IGN ---------- */
 let gtP=null;
 const loadGT=()=>gtP||(gtP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js';s.onload=()=>ok(window.GeoTIFF);s.onerror=ko;document.head.appendChild(s)}));
 const plaus=v=>v>-500&&v<5000;
-function clean(a){let ok=0;for(let i=0;i<a.length;i++){const v=a[i];if(!(v>-1000&&v<9000))a[i]=NaN;else ok++}return ok?a:null}
-function bil(buf){
-  const dv=new DataView(buf),n=buf.byteLength/4;let le=0,be=0;
+function clean(a){let ok=0;for(let i=0;i<a.length;i++){const v=a[i];if(!(v>-1000&&v<9000))a[i]=NaN;else ok++}return ok>a.length*.05?a:null}
+function bil(buf){const dv=new DataView(buf),n=buf.byteLength/4;let le=0,be=0;
   for(let i=0;i<n;i+=97){if(plaus(dv.getFloat32(i*4,true)))le++;if(plaus(dv.getFloat32(i*4,false)))be++}
-  const lit=le>=be,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=dv.getFloat32(i*4,lit);return clean(a);
-}
-async function fetchGrid(layer,bb,signal){
+  const lit=le>=be,a=new Float32Array(n);for(let i=0;i<n;i++)a[i]=dv.getFloat32(i*4,lit);return clean(a)}
+async function ign(layer,bb,signal){
   const base=`https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=${encodeURIComponent(layer)}&STYLES=&CRS=EPSG:3857&BBOX=${bb.join(',')}&WIDTH=${N}&HEIGHT=${N}`;
   let r=await fetch(base+'&FORMAT='+encodeURIComponent('image/x-bil;bits=32'),{signal});
   if(r.ok){const b=await r.arrayBuffer();if(b.byteLength===N*N*4)return bil(b)}
   const GT=await loadGT();
   r=await fetch(base+'&FORMAT='+encodeURIComponent('image/geotiff'),{signal});
   if(!r.ok)throw new Error('HTTP '+r.status);
-  const tif=await GT.fromArrayBuffer(await r.arrayBuffer()),im=await tif.getImage();
-  const ras=await im.readRasters({samples:[0],width:N,height:N,interleave:true});
-  return clean(Float32Array.from(ras));
+  const im=await(await GT.fromArrayBuffer(await r.arrayBuffer())).getImage();
+  return clean(Float32Array.from(await im.readRasters({samples:[0],width:N,height:N,interleave:true})));
+}
+/* ---------- altitude : monde (Terrarium) ---------- */
+const tc=new Map();
+function tTile(z,x,y){const n=2**z;x=((x%n)+n)%n;if(y<0||y>=n)return Promise.resolve(null);const k=z+'/'+x+'/'+y;
+  if(tc.has(k))return tc.get(k);
+  const p=new Promise(ok=>{const im=new Image();im.crossOrigin='anonymous';
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.drawImage(im,0,0);const d=g.getImageData(0,0,256,256).data,a=new Float32Array(65536);for(let i=0;i<65536;i++)a[i]=d[i*4]*256+d[i*4+1]+d[i*4+2]/256-32768;ok(a)}catch(e){ok(null)}};
+    im.onerror=()=>ok(null);im.src=`https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${z}/${x}/${y}.png`});
+  tc.set(k,p);if(tc.size>400)tc.delete(tc.keys().next().value);return p}
+async function terrarium(bb,z){
+  const zs=Math.min(z,15),W=256*2**zs,fx=m=>(m+ORIG)/(2*ORIG)*W,fy=m=>(ORIG-m)/(2*ORIG)*W;
+  const x0=fx(bb[0]),x1=fx(bb[2]),y0=fy(bb[3]),y1=fy(bb[1]);
+  const tx0=Math.floor((x0-1)/256),tx1=Math.floor((x1+1)/256),ty0=Math.floor((y0-1)/256),ty1=Math.floor((y1+1)/256);
+  const cols=tx1-tx0+1,rows=ty1-ty0+1,MW=cols*256,M=new Float32Array(MW*rows*256).fill(NaN),jobs=[];
+  for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++)jobs.push(tTile(zs,tx,ty).then(a=>{if(!a)return;const ox=(tx-tx0)*256,oy=(ty-ty0)*256;for(let r=0;r<256;r++)M.set(a.subarray(r*256,r*256+256),(oy+r)*MW+ox)}));
+  await Promise.all(jobs);
+  const out=new Float32Array(N*N),sx=(x1-x0)/N,sy=(y1-y0)/N,MH=rows*256;
+  for(let j=0;j<N;j++){const py=Math.min(MH-1.001,Math.max(0,y0+(j+.5)*sy-.5-ty0*256)),iy=py|0,fyy=py-iy;
+    for(let i=0;i<N;i++){const px=Math.min(MW-1.001,Math.max(0,x0+(i+.5)*sx-.5-tx0*256)),ix=px|0,fxx=px-ix,o=iy*MW+ix;
+      out[j*N+i]=(M[o]*(1-fxx)+M[o+1]*fxx)*(1-fyy)+(M[o+MW]*(1-fxx)+M[o+MW+1]*fxx)*fyy}}
+  return clean(out);
+}
+async function grid(chain,bb,z,signal){
+  for(const k of chain){try{const g=k==='world'?await terrarium(bb,z):await ign(IGN[k],bb,signal);if(g)return{g,k}}catch(e){if(e.name==='AbortError')throw e}}
+  return null;
 }
 
 /* ---------- rendu ---------- */
-function blur(z,r){
-  const t=new Float32Array(z.length),o=new Float32Array(z.length);
+function blur(z,r){const t=new Float32Array(z.length),o=new Float32Array(z.length);
   for(let pass=0;pass<2;pass++){const src=pass?t:z,dst=pass?o:t;
     for(let a=0;a<N;a++){let s=0,c=0;
-      for(let b=-r;b<N+r;b++){
-        const ia=b+r,io=b-r-1;
+      for(let b=-r;b<N+r;b++){const ia=b+r,io=b-r-1;
         if(ia<N){const v=pass?src[ia*N+a]:src[a*N+ia];if(v===v){s+=v;c++}}
         if(io>=0){const v=pass?src[io*N+a]:src[a*N+io];if(v===v){s-=v;c--}}
-        if(b>=0&&b<N){const i=pass?b*N+a:a*N+b;dst[i]=c?s/c:NaN}
-      }}}
-  return o;
-}
+        if(b>=0&&b<N)dst[pass?b*N+a:a*N+b]=c?s/c:NaN}}}
+  return o}
 function render(cv,g){
   const ctx=cv.getContext('2d'),img=ctx.createImageData(256,256),d=img.data,z=g.z,cell=g.cell,ex=S.ex;
   const zen=(90-S.alt)*Math.PI/180,cz=Math.cos(zen),sz=Math.sin(zen);
-  const dirs=S.mode==='multi'?[225,270,315,360]:[S.az];
-  const azr=dirs.map(a=>(360-a+90)*Math.PI/180);
+  const azr=(S.mode==='multi'?[225,270,315,360]:[S.az]).map(a=>(450-a)*Math.PI/180);
   let bl=null;if(S.mode==='lrm'){g.bl=g.bl||{};bl=g.bl[S.rad]||(g.bl[S.rad]=blur(z,S.rad))}
   const k=S.k/100;
   for(let y=0;y<256;y++)for(let x=0;x<256;x++){
@@ -132,88 +237,118 @@ function render(cv,g){
     const a=z[i-N-1],b=z[i-N],c=z[i-N+1],dd=z[i-1],e=z[i],f=z[i+1],gg=z[i+N-1],h=z[i+N],ii=z[i+N+1];
     if(!(a===a&&b===b&&c===c&&dd===dd&&e===e&&f===f&&gg===gg&&h===h&&ii===ii)){d[p+3]=0;continue}
     let v;
-    if(S.mode==='lrm'){const t=Math.max(-1,Math.min(1,(e-bl[i])*ex/(3*k)));v=0.5+0.5*t}
-    else{
-      const dx=((c+2*f+ii)-(a+2*dd+gg))/(8*cell)*ex,dy=((gg+2*h+ii)-(a+2*b+c))/(8*cell)*ex;
-      const sl=Math.atan(Math.hypot(dx,dy));
+    if(S.mode==='lrm'){const t=Math.max(-1,Math.min(1,(e-bl[i])*ex/(3*k)));v=.5+.5*t}
+    else{const dx=((c+2*f+ii)-(a+2*dd+gg))/(8*cell)*ex,dy=((gg+2*h+ii)-(a+2*b+c))/(8*cell)*ex,sl=Math.atan(Math.hypot(dx,dy));
       if(S.mode==='slope')v=1-Math.min(sl/(40*Math.PI/180),1);
-      else{const asp=Math.atan2(dy,-dx);let s=0;for(const ar of azr)s+=Math.max(0,cz*Math.cos(sl)+sz*Math.sin(sl)*Math.cos(ar-asp));v=s/azr.length}
-    }
-    const q=v*255;d[p]=q;d[p+1]=q;d[p+2]=q;d[p+3]=255;
-  }
-  ctx.putImageData(img,0,0);
-}
+      else{const asp=Math.atan2(dy,-dx);let s=0;for(const ar of azr)s+=Math.max(0,cz*Math.cos(sl)+sz*Math.sin(sl)*Math.cos(ar-asp));v=s/azr.length}}
+    const q=v*255;d[p]=q;d[p+1]=q;d[p+2]=q;d[p+3]=255}
+  ctx.putImageData(img,0,0)}
 
-/* ---------- couche ---------- */
-let loading=0,fallback=0,fails=0;
-function status(){
-  if(map.getZoom()<13){$('status').textContent='Zoome au niveau 13 ou plus pour scanner.';return}
-  let t=loading?`Chargement de ${loading} dalle${loading>1?'s':''}…`:'Prêt.';
-  if(fallback&&S.src!=='rge')t+=' Pas de LiDAR HD sur une partie de la zone : RGE ALTI utilisé.';
-  if(fails)t+=` ${fails} dalle${fails>1?'s':''} en erreur (zone non couverte ou serveur IGN lent).`;
-  $('status').textContent=t;
-}
-const Relief=L.GridLayer.extend({
+/* ---------- couches de relief ---------- */
+let loading=0,fails=0,used={};
+const Calc=L.GridLayer.extend({
   createTile(co,done){
     const cv=document.createElement('canvas');cv.width=cv.height=256;
     const size=2*ORIG/2**co.z,px=size/256,minx=-ORIG+co.x*size,maxy=ORIG-co.y*size;
     const bb=[minx-HALO*px,maxy-size-HALO*px,minx+size+HALO*px,maxy+HALO*px];
-    const lat=2*Math.atan(Math.exp((maxy-size/2)/R))-Math.PI/2;
-    const ctl=new AbortController();cv._ctl=ctl;loading++;status();
-    (async()=>{
-      let z=null,used=S.src;
-      try{z=await fetchGrid(LAYERS[S.src],bb,ctl.signal)}catch(e){if(e.name==='AbortError')throw e}
-      if(!z&&S.src!=='rge'){z=await fetchGrid(LAYERS.rge,bb,ctl.signal);used='rge';if(z)fallback++}
-      if(!z)throw new Error('vide');
-      cv._g={z,cell:px*Math.cos(lat),used};render(cv,cv._g);
-    })().then(()=>done(null,cv),e=>{if(e.name!=='AbortError'){fails++;}done(null,cv)}).finally(()=>{loading--;status()});
-    return cv;
-  }
+    const lat=2*Math.atan(Math.exp((maxy-size/2)/R))-Math.PI/2,ctl=new AbortController();
+    cv._ctl=ctl;loading++;status();
+    grid(this.options.chain,bb,co.z,ctl.signal).then(r=>{
+      if(!r){fails++;return}
+      used[r.k]=(used[r.k]||0)+1;cv._g={z:r.g,cell:px*Math.cos(lat)};render(cv,cv._g);
+    },e=>{if(e.name!=='AbortError')fails++}).finally(()=>{loading--;status();done(null,cv)});
+    return cv}
 });
-const relief=new Relief({pane:'relief',minZoom:13,maxZoom:19,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1});
-relief.on('tileunload',e=>e.tile._ctl&&e.tile._ctl.abort());
-relief.addTo(map);
-map.on('zoomend',status);
+const AHN=L.TileLayer.extend({getTileUrl(c){const size=2*ORIG/2**c.z,x=-ORIG+c.x*size,y=ORIG-c.y*size;
+  return 'https://ahn.arcgisonline.nl/arcgis/rest/services/AHNviewer/AHN4_DTM_50cm/ImageServer/exportImage?f=image&renderingRule='+encodeURIComponent('{"rasterFunction":"Hillshade"}')+`&bboxSR=3857&imageSR=3857&format=jpgpng&size=256,256&bbox=${x},${y-size},${x+size},${y}`}});
+let layer=null,eff=null;
+function effective(){return S.src==='auto'?where(map.getCenter()):S.src}
+function applySource(force){
+  const e=effective();if(e===eff&&!force)return;eff=e;
+  if(layer)map.removeLayer(layer);used={};fails=0;
+  const s=SRC[e];
+  if(s.kind==='calc'){layer=new Calc({pane:'relief',chain:s.chain,minZoom:11,maxZoom:19,maxNativeZoom:18,updateWhenIdle:true,keepBuffer:1});layer.on('tileunload',ev=>ev.tile._ctl&&ev.tile._ctl.abort())}
+  else if(s.kind==='ahn')layer=new AHN('',{pane:'relief',maxNativeZoom:s.max,maxZoom:19});
+  else layer=L.tileLayer(s.url,{pane:'relief',maxNativeZoom:s.max,maxZoom:19});
+  layer.addTo(map);
+  $('modes').classList.toggle('off',s.kind!=='calc');$('calc').style.display=s.kind==='calc'?'':'none';
+  attr();status()}
+function applyBase(){
+  const fr=where(map.getCenter())==='fr',want=S.base==='photo'?(fr?['esri','ignPhoto']:['esri']):S.base==='plan'?[fr?'ignPlan':'osm']:[];
+  for(const k in B){const on=want.includes(k);if(on&&!map.hasLayer(B[k]))B[k].addTo(map);if(!on&&map.hasLayer(B[k]))map.removeLayer(B[k])}
+  $('map').style.background=S.base==='none'?'#fff':'#222';attr()}
+function attr(){
+  const fr=where(map.getCenter())==='fr',b=S.base==='photo'?(fr?'© IGN, Esri':'Esri World Imagery'):S.base==='plan'?(fr?'© IGN':'© OpenStreetMap'):'';
+  $('attr').textContent=[eff&&SRC[eff].attr,b].filter(Boolean).join(' · ')}
+function status(){
+  const s=SRC[eff]||{};let t;
+  if(s.kind!=='calc')t=`<b>${s.label}</b> · ombrage officiel`;
+  else if(map.getZoom()<11)t='Zoome pour scanner';
+  else{const top=Object.keys(used).sort((a,b)=>used[b]-used[a])[0];t='<b>'+(top?USED[top]:s.label)+'</b>'+(loading?` · ${loading} dalle${loading>1?'s':''}…`:'')+(fails?` · ${fails} sans données`:'')}
+  $('chip').innerHTML=t}
 
-let raf=0;
-const rerender=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;for(const k in relief._tiles){const t=relief._tiles[k].el;if(t._g)render(t,t._g)}})};
-const reload=()=>{fallback=0;fails=0;relief.redraw()};
+/* ---------- comparaison ---------- */
+function clip(){
+  if(!S.cmp){pane.style.clipPath='';return}
+  const x=map.containerPointToLayerPoint([S.div*map.getSize().x,0]).x,B9=1e5;
+  pane.style.clipPath=`polygon(${-B9}px ${-B9}px,${x}px ${-B9}px,${x}px ${B9}px,${-B9}px ${B9}px)`;
+  $('split').style.left=(S.div*100)+'%'}
+function setCmp(){$('split').style.display=S.cmp?'block':'none';$('cmp').classList.toggle('on',S.cmp);clip()}
+$('cmp').onclick=()=>{S.cmp=!S.cmp;save();setCmp()};
+const sp=$('split');
+sp.addEventListener('pointerdown',e=>{sp.setPointerCapture(e.pointerId);e.preventDefault()});
+sp.addEventListener('pointermove',e=>{if(!sp.hasPointerCapture(e.pointerId))return;S.div=Math.min(.95,Math.max(.05,e.clientX/innerWidth));clip()});
+sp.addEventListener('pointerup',save);
+const pk=$('peek'),show=v=>{pane.style.visibility=v?'':'hidden';pk.classList.toggle('held',!v)};
+pk.addEventListener('pointerdown',e=>{e.preventDefault();pk.setPointerCapture(e.pointerId);show(false)});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>pk.addEventListener(n,()=>show(true)));
+pk.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- interface ---------- */
-const lab={az:v=>v+'°',alt:v=>v+'°',k:v=>(v/100).toFixed(2)+' m',rad:v=>v+' px',ex:v=>'×'+v,op:v=>v+' %'};
-for(const id in lab){const el=$(id);const up=()=>{S[id]=+el.value;$('v-'+id).textContent=lab[id](el.value)};up();
-  el.addEventListener('input',()=>{up();if(id==='op')pane.style.opacity=S.op/100;else rerender()})}
-function vis(){$('g-hill').style.display=S.mode==='hill'?'':'none';$('g-lrm').style.display=S.mode==='lrm'?'':'none'}
-vis();
-document.querySelectorAll('.seg').forEach(seg=>seg.addEventListener('click',ev=>{
-  const b=ev.target.closest('button');if(!b)return;
-  seg.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
-  const k=seg.dataset.k,v=b.dataset.v;S[k]=v;
-  if(k==='base'){for(const n in bases)if(bases[n]&&map.hasLayer(bases[n]))map.removeLayer(bases[n]);if(bases[v])bases[v].addTo(map).bringToBack();document.body.style.background=v==='none'?'#fff':'#000';$('map').style.background=v==='none'?'#fff':''}
-  else if(k==='src')reload();
-  else if(k==='blend')pane.style.mixBlendMode=v;
-  else{vis();rerender()}
-}));
-$('toggle').onclick=()=>{S.on=!S.on;pane.style.display=S.on?'':'none';$('toggle').textContent='Relief : '+(S.on?'affiché':'masqué')};
-$('fold').onclick=()=>{const m=$('panel').classList.toggle('min');$('fold').textContent=m?'Réglages ▴':'Réglages ▾'};
-if(innerWidth<760){$('panel').classList.add('min');$('fold').textContent='Réglages ▴'}
+const MODES=[['hill','Ombrage'],['multi','Multi-soleil'],['lrm','Relief local'],['slope','Pente']];
+const BASES=[['photo','Photo aérienne'],['plan','Plan'],['none','Aucun']];
+const BLENDS=[['multiply','Multiplier'],['normal','Normal'],['hard-light','Contraste']];
+function chips(id,key,list,onChange){
+  const el=$(id);el.innerHTML=list.map(([v,l])=>`<button data-v="${v}">${l}</button>`).join('');
+  const mark=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[key]));mark();
+  el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[key]=b.dataset.v;save();mark();onChange()});
+  return mark}
+let raf=0;
+const rerender=()=>{if(raf)return;raf=requestAnimationFrame(()=>{raf=0;if(!layer||!layer._tiles)return;for(const k in layer._tiles){const t=layer._tiles[k].el;if(t._g)render(t,t._g)}})};
+const vis=()=>{$('g-hill').style.display=S.mode==='hill'?'':'none';$('g-lrm').style.display=S.mode==='lrm'?'':'none'};
+const marks=[
+  chips('modes','mode',MODES,()=>{vis();rerender()}),
+  chips('srcs','src',Object.keys(SRC).map(k=>[k,SRC[k].label]),()=>applySource(true)),
+  chips('bases','base',BASES,applyBase),
+  chips('blends','blend',BLENDS,()=>pane.style.mixBlendMode=S.blend)];
+const FMT={op:v=>v+' %',az:v=>['N','NE','E','SE','S','SO','O','NO'][Math.round(v/45)%8]+' '+v+'°',alt:v=>v+'°',k:v=>(v/100).toFixed(2)+' m',rad:v=>v+' px',ex:v=>'×'+v};
+function sliders(){for(const id in FMT){const el=$(id);el.value=S[id];$('v-'+id).textContent=FMT[id](S[id])}}
+for(const id in FMT)$(id).addEventListener('input',e=>{S[id]=+e.target.value;$('v-'+id).textContent=FMT[id](S[id]);if(id==='op')pane.style.opacity=S.op/100;else rerender()});
+for(const id in FMT)$(id).addEventListener('change',save);
+const openSheet=o=>{$('sheet').classList.toggle('open',o);$('back').style.display=o?'block':'none'};
+$('gear').onclick=()=>openSheet(true);$('close').onclick=$('back').onclick=()=>openSheet(false);
+$('reset').onclick=()=>{const keep={cmp:S.cmp,div:S.div};Object.assign(S,DEF,keep);save();sliders();marks.forEach(m=>m());vis();pane.style.opacity=S.op/100;pane.style.mixBlendMode=S.blend;applyBase();applySource(true)};
 
 const res=$('res');
 async function search(){
-  const q=$('q').value.trim();if(!q)return;
-  try{
-    const r=await fetch('https://data.geopf.fr/geocodage/search?limit=5&q='+encodeURIComponent(q));const j=await r.json();
-    res.innerHTML='';
-    (j.features||[]).forEach(f=>{const d=document.createElement('div');d.textContent=f.properties.label;
-      d.onclick=()=>{const[lon,lat]=f.geometry.coordinates;map.setView([lat,lon],16);res.style.display='none'};res.appendChild(d)});
-    if(!res.children.length){const d=document.createElement('div');d.textContent='Aucun résultat';res.appendChild(d)}
-    res.style.display='block';
-  }catch(e){$('status').textContent='Recherche indisponible.'}
-}
+  const q=$('q').value.trim();if(!q)return;$('q').blur();
+  const list=[];
+  try{const j=await(await fetch('https://data.geopf.fr/geocodage/search?limit=4&q='+encodeURIComponent(q))).json();(j.features||[]).forEach(f=>list.push([f.properties.label,f.geometry.coordinates[1],f.geometry.coordinates[0]]))}catch(e){}
+  try{const j=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=4&q='+encodeURIComponent(q))).json();j.forEach(r=>list.push([r.display_name,+r.lat,+r.lon]))}catch(e){}
+  res.innerHTML='';
+  list.slice(0,7).forEach(([l,la,lo])=>{const b=document.createElement('button');b.textContent=l;b.onclick=()=>{map.setView([la,lo],16);res.style.display='none'};res.appendChild(b)});
+  if(!list.length){const b=document.createElement('button');b.textContent='Aucun résultat';b.onclick=()=>res.style.display='none';res.appendChild(b)}
+  res.style.display='block'}
 $('go').onclick=search;$('q').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();search()}});
-map.on('click',()=>res.style.display='none');
-$('loc').onclick=()=>{try{navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],16),()=>{$('status').textContent='Position refusée ou indisponible.'})}catch(e){}};
-status();
+map.on('click movestart',()=>res.style.display='none');
+$('loc').onclick=()=>{try{navigator.geolocation.getCurrentPosition(p=>map.setView([p.coords.latitude,p.coords.longitude],17),()=>{$('chip').textContent='Position refusée ou indisponible'},{enableHighAccuracy:true,timeout:10000})}catch(e){}};
+
+new ResizeObserver(()=>document.documentElement.style.setProperty('--barH',$('bar').offsetHeight+'px')).observe($('bar'));
+map.on('move zoom zoomend resize viewreset',clip);
+map.on('moveend',()=>{try{const c=map.getCenter();localStorage.setItem('lidar-view',JSON.stringify({c:[c.lat,c.lng],z:map.getZoom()}))}catch(e){}applySource();applyBase();status()});
+
+sliders();vis();pane.style.opacity=S.op/100;pane.style.mixBlendMode=S.blend;
+applyBase();applySource(true);setCmp();
 }
 </script>
 </body>
